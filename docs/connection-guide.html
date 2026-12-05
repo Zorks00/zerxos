@@ -1,0 +1,507 @@
+<title>ZerxOS Wiring Guide</title>
+<style>
+/* Layout: step strip on top, large wiring diagram in the middle, to-do list below */
+:root {
+  --bg: #f3f5f4; --panel: #ffffff; --fg: #17201e; --muted: #5b6764; --line: #d5dcda;
+  --accent: #0e7c6b; --accent-soft: #dff1ec; --warn: #9a5b00; --warn-soft: #fff2dc;
+  --pcb: #136a7a; --pcb-edge: #0d4f5b; --pcb-text: #e3f6f8; --header: #1c1f20;
+  --rail-plus: #d43c3c; --rail-minus: #2f6fd6; --breadboard: #ece9e1; --comp: #fbfcfc; --comp-edge: #9aa6a3;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101615; --panel: #182120; --fg: #e5ecea; --muted: #9aaba7; --line: #2c3a38;
+  --accent: #4cc9b0; --accent-soft: #173a34; --warn: #f0b35a; --warn-soft: #3a2a12;
+  --pcb: #17707f; --pcb-edge: #0b3f48; --breadboard: #2a2c2a; --comp: #1f2a29; --comp-edge: #5d6d6a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101615; --panel: #182120; --fg: #e5ecea; --muted: #9aaba7; --line: #2c3a38;
+  --accent: #4cc9b0; --accent-soft: #173a34; --warn: #f0b35a; --warn-soft: #3a2a12;
+  --pcb: #17707f; --pcb-edge: #0b3f48; --breadboard: #2a2c2a; --comp: #1f2a29; --comp-edge: #5d6d6a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h2 { font-size: 1.35rem; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 65ch; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: 500 13px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.steps button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.steps button.done:not([aria-current]) { background: var(--accent-soft); border-color: var(--accent); }
+.steps button:focus-visible, .nav button:focus-visible, label.check:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.stephead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.diagram { overflow-x: auto; border-radius: 10px; background: var(--bg); }
+.diagram svg { display: block; min-width: 720px; width: 100%; height: auto; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+ol.todo { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+ol.todo li { padding-left: 4px; }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.side { display: grid; gap: 12px; align-content: start; }
+.box { border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.box b { display: block; font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.box.warn { background: var(--warn-soft); color: var(--fg); }
+.box.warn b { color: var(--warn); }
+.box.test { background: var(--accent-soft); }
+.pos { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 8px; }
+.pos b { font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.pos table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.pos td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.pos td.mono { font-weight: 600; white-space: normal; }
+.pos p { margin: 0; font-size: 14px; color: var(--muted); }
+.dnote { margin: 0; font-size: 14px; color: var(--muted); }
+.dnote:empty { display: none; }
+.figs { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.figs:empty { display: none; }
+.figs figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.figs figcaption b { font: 600 13px var(--f-display); }
+.figs svg { width: 100%; height: auto; display: block; margin: 0 auto; }  /* max-width set in JS: viewBox width × 1.4, text ~17px */
+.figs p { margin: 0; font-size: 15px; color: var(--fg); max-width: 65ch; }
+.box.test b { color: var(--accent); }
+.nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.nav button { font: 600 15px var(--f-body); border-radius: 10px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.nav button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.nav button:disabled { opacity: .4; cursor: default; }
+label.check { display: inline-flex; gap: 8px; align-items: center; font-weight: 500; cursor: pointer; border-radius: 8px; padding: 4px 6px; }
+label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+svg text { font-family: var(--f-mono); }
+@media (prefers-reduced-motion: no-preference) { .wire-new { stroke-dasharray: 900; animation: draw 0.9s ease-out both; } @keyframes draw { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ZerxOS wiring guide</h1>
+    <p class="lede">A step-by-step guide to wiring each part to an Arduino UNO. Each step draws only its own wires in colour; wires from earlier steps stay in place. Use the test note at the end of each step to verify the wiring over the serial monitor.</p>
+  </header>
+
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+
+  <section class="card" aria-live="polite">
+    <div class="stephead">
+      <div><div class="eyebrow" id="eyebrow"></div><h2 id="title"></h2></div>
+      <label class="check"><input type="checkbox" id="doneBox"> I've done this step</label>
+    </div>
+    <div class="diagram" id="diagram"></div>
+    <div class="figs" id="figs"></div>
+    <p class="dnote" id="dnote"></p>
+    <div class="legend">
+      <span style="--c:#d43c3c">5V / positive (+)</span>
+      <span style="--c:#222">GND / negative (−)</span>
+      <span style="--c:#e0a100">Signal wires (any colour)</span>
+    </div>
+    <div class="cols">
+      <div><div id="pos"></div><ol class="todo" id="todo"></ol></div>
+      <div class="side" id="side"></div>
+    </div>
+    <div class="nav">
+      <button id="prev" type="button">← Back</button>
+      <span class="mono" id="count" style="color:var(--muted)"></span>
+      <button id="next" type="button" class="primary">Next →</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOP_L = ["SCL","SDA","AREF","GND  ","13","12","11","10","9","8"];
+const TOP_R = ["7","6","5","4","3","2","1","0"];
+const BOT_L = ["NC","IOREF","RESET","3.3V","5V","GND","GND ","VIN"];
+const BOT_A = ["A0","A1","A2","A3","A4","A5"];
+const PWM = new Set(["3","5","6","9","10","11"]);
+const PIN = {};
+TOP_L.forEach((n,i)=>PIN[n]={x:150+i*20,y:150,side:"top"});
+TOP_R.forEach((n,i)=>PIN[n]={x:350+i*20,y:150,side:"top"});
+BOT_L.forEach((n,i)=>PIN[n]={x:170+i*20,y:400,side:"bot"});
+BOT_A.forEach((n,i)=>PIN[n]={x:360+i*20,y:400,side:"bot"});
+const RAIL = {"+":470,"-":500};
+const RED="#d43c3c", BLK="#222", SIG=["#e0a100","#2f8fd6","#2ea36b","#d36ac2","#f07b2a"];
+
+const JOY_HOLD = `<svg viewBox="0 0 300 310" role="img" aria-label="How to hold the joystick: pins face you, the far side is up, your left is left" style="width:100%;max-width:300px;display:block;margin:4px auto 0">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--accent)"/></marker></defs>
+<line x1="150" y1="48" x2="150" y2="14" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+<text x="162" y="26" font-size="12" font-weight="600" fill="var(--accent)">UP</text>
+<line x1="66" y1="118" x2="16" y2="118" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+<text x="16" y="104" font-size="12" font-weight="600" fill="var(--accent)">LEFT</text><text x="16" y="140" font-size="11" fill="var(--accent)">(back)</text>
+<rect x="70" y="52" width="160" height="148" rx="10" fill="var(--pcb)" stroke="var(--pcb-edge)" stroke-width="2"/>
+<circle cx="150" cy="116" r="44" fill="#2b2f30"/><circle cx="150" cy="116" r="28" fill="#41484a"/>
+<text x="150" y="120" text-anchor="middle" font-size="10" fill="#c9d0d2">knob</text>
+<rect x="96" y="176" width="108" height="18" rx="2" fill="var(--header)"/>
+${[0,1,2,3,4].map(i=>`<line x1="${110+i*20}" y1="185" x2="${110+i*20}" y2="226" stroke="#c9a64a" stroke-width="4" stroke-linecap="round"/>`).join("")}
+${["GND","+5V","VRx","VRy","SW"].map((n,i)=>`<text transform="translate(${114+i*20},234) rotate(90)" font-size="11" font-weight="600" fill="var(--fg)">${n}</text>`).join("")}
+<text x="150" y="292" text-anchor="middle" font-size="12" fill="var(--muted)">YOU ARE HERE: pins face you</text>
+</svg>`;
+const RES = (y, label, note, bands) => `<text x="20" y="${y-20}" font-size="12" font-weight="600" fill="var(--fg)">${label}</text><text x="280" y="${y-20}" text-anchor="end" font-size="11" fill="var(--muted)">${note}</text>
+<line x1="20" y1="${y}" x2="280" y2="${y}" stroke="#9aa0a3" stroke-width="3"/>
+<rect x="95" y="${y-12}" width="110" height="24" rx="11" fill="#e6cf9f" stroke="#b89c66"/>
+${bands.map((c,i)=>`<rect x="${[112,130,148,182][i]}" y="${y-12}" width="9" height="24" fill="${c}"/>`).join("")}`;
+const OR="#f08a24", BR="#7a4a24", BK="#222", RD="#d43c3c", GD="#c9a64a";
+const FIG_RES = `<svg viewBox="0 0 300 200" role="img" aria-label="Resistor colour bands">
+${RES(45,"330Ω","orange·orange·brown",[OR,OR,BR,GD])}${RES(115,"1K","brown·black·red",[BR,BK,RD,GD])}${RES(185,"10K","brown·black·orange",[BR,BK,OR,GD])}</svg>`;
+const FIG_LEGS = `<svg viewBox="0 0 260 230" role="img" aria-label="RGB LED legs: R, common (longest), G, B">
+<path d="M88 95 V45 a42 42 0 0 1 84 0 V95 Z" fill="#f4f6f7" stroke="#b9c2c4" stroke-width="2" opacity=".9"/>
+<rect x="82" y="92" width="96" height="8" rx="2" fill="#e3e8ea" stroke="#b9c2c4"/>
+${[[102,"#e03a3a",165],[122,"#8a1c1c",205],[140,"#2ea36b",165],[158,"#2f6fd6",165]].map(([x,c,y2])=>
+ `<line x1="${x}" y1="100" x2="${x}" y2="${y2}" stroke="#9aa0a3" stroke-width="3"/><circle cx="${x}" cy="${y2}" r="4" fill="${c}"/>`).join("")}
+<text x="102" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#e03a3a">R</text>
+<text x="140" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#2ea36b">G</text>
+<text x="166" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#2f6fd6">B</text>
+<text x="122" y="224" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">COMMON (+) longest</text>
+<text x="190" y="140" font-size="11" fill="var(--muted)">2nd leg</text><line x1="188" y1="136" x2="126" y2="136" stroke="var(--muted)" stroke-dasharray="3 3"/>
+</svg>`;
+const FIG_BOARD = (() => {
+  const X = i => 60 + i*28, rowsT = [80,100,120,140,160], rowsB = [200,220,240,260,280];
+  let h = `<svg viewBox="0 0 440 345" role="img" aria-label="Breadboard layout of the RGB LED and resistors">
+  <rect x="10" y="18" width="420" height="300" rx="8" fill="var(--breadboard)" stroke="var(--line)"/>
+  <line x1="40" y1="30" x2="420" y2="30" stroke="#d43c3c" stroke-width="2" opacity=".6"/><line x1="40" y1="48" x2="420" y2="48" stroke="#2f6fd6" stroke-width="2" opacity=".6"/>
+  <text x="24" y="35" text-anchor="middle" font-size="14" font-weight="600" fill="#d43c3c">+</text><text x="24" y="53" text-anchor="middle" font-size="14" font-weight="600" fill="#2f6fd6">−</text>
+  <rect x="40" y="174" width="380" height="12" fill="var(--line)"/>`;
+  for (let i=0;i<13;i++) for (const y of [...rowsT,...rowsB]) h += `<rect x="${X(i)-2.5}" y="${y-2.5}" width="5" height="5" fill="var(--muted)" opacity=".45"/>`;
+  h += `<circle cx="186" cy="124" r="30" fill="#ffffff" opacity=".55" stroke="#b9c2c4"/>`;
+  [[3,"#e03a3a"],[4,"#8a1c1c"],[5,"#2ea36b"],[6,"#2f6fd6"]].forEach(([i,c]) => h += `<circle cx="${X(i)}" cy="140" r="5" fill="${c}"/>`);
+  h += `<polyline points="${X(4)},80 ${X(4)},30" fill="none" stroke="#d43c3c" stroke-width="4" stroke-linecap="round"/><circle cx="${X(4)}" cy="30" r="4" fill="#d43c3c"/><circle cx="${X(4)}" cy="80" r="4" fill="#d43c3c"/>`;
+  [[3,"#d36ac2","3"],[5,"#2ea36b","5"],[6,"#2f8fd6","11"]].forEach(([i,c,pin]) => {  // wire colours match the main diagram; red is only +5V
+    const x = X(i);
+    h += `<line x1="${x}" y1="160" x2="${x}" y2="200" stroke="#9aa0a3" stroke-width="2"/>
+      <rect x="${x-5}" y="167" width="10" height="26" rx="4" fill="#e6cf9f" stroke="#b89c66"/>
+      <rect x="${x-5}" y="171" width="10" height="3" fill="${OR}"/><rect x="${x-5}" y="176" width="10" height="3" fill="${OR}"/><rect x="${x-5}" y="181" width="10" height="3" fill="${BR}"/><rect x="${x-5}" y="187" width="10" height="2" fill="${GD}"/>
+      <polyline points="${x},240 ${x},305" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="240" r="4" fill="${c}"/>
+      <text x="${x}" y="333" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">${pin}</text>`;
+  });
+  return h + `<text x="40" y="333" font-size="11" fill="var(--muted)">Arduino pin →</text>
+  <text x="300" y="100" font-size="11" fill="var(--muted)">LED</text><text x="300" y="183" font-size="11" fill="var(--muted)">330Ω resistors</text><text x="300" y="183" dy="14" font-size="11" fill="var(--muted)">across the groove</text></svg>`;
+})();
+const FIG_BEND_RES = `<svg viewBox="0 0 540 170" width="100%" role="img" aria-label="Three steps showing how to bend a resistor's legs and plug it in: a straight resistor, the legs bent 90 degrees at the body, the resistor seated in the holes on either side of the groove" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arrRes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+<g transform="translate(0,-70)">
+<g stroke="#9aa0a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M15 105H61"/><path d="M119 105H165"/>
+<path d="M241 105H236V165"/><path d="M299 105H304V165"/>
+</g>
+<g fill="#e6cf9f" stroke="#b89c66" stroke-width="1.5">
+<rect x="60" y="90" width="60" height="30" rx="10"/>
+<rect x="240" y="90" width="60" height="30" rx="10"/>
+<rect x="433" y="92" width="34" height="26" rx="9"/>
+</g>
+<g stroke="none">
+<rect x="68" y="90" width="5" height="30" fill="#f08a24"/><rect x="78" y="90" width="5" height="30" fill="#f08a24"/><rect x="90" y="90" width="5" height="30" fill="#7a4a24"/><rect x="106" y="90" width="5" height="30" fill="#c9a64a"/>
+<rect x="248" y="90" width="5" height="30" fill="#f08a24"/><rect x="258" y="90" width="5" height="30" fill="#f08a24"/><rect x="270" y="90" width="5" height="30" fill="#7a4a24"/><rect x="286" y="90" width="5" height="30" fill="#c9a64a"/>
+<rect x="437" y="92" width="4" height="26" fill="#f08a24"/><rect x="444" y="92" width="4" height="26" fill="#f08a24"/><rect x="451" y="92" width="4" height="26" fill="#7a4a24"/><rect x="460" y="92" width="4" height="26" fill="#c9a64a"/>
+</g>
+<path d="M208 92Q227 92 227 114" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrRes)"/>
+<path d="M332 92Q313 92 313 114" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrRes)"/>
+<rect x="366" y="128" width="168" height="40" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<rect x="443" y="128" width="14" height="40" fill="var(--line)"/>
+<g fill="var(--muted)">
+<rect x="384" y="145" width="6" height="6"/><rect x="398" y="145" width="6" height="6"/><rect x="412" y="145" width="6" height="6"/>
+<rect x="482" y="145" width="6" height="6"/><rect x="496" y="145" width="6" height="6"/><rect x="510" y="145" width="6" height="6"/>
+</g>
+<rect x="426" y="145" width="6" height="6" fill="var(--accent)"/><rect x="468" y="145" width="6" height="6" fill="var(--accent)"/>
+<g stroke="#9aa0a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M434 105H429V128"/><path d="M466 105H471V128"/></g>
+<g stroke="#9aa0a3" stroke-width="3" stroke-dasharray="3 2" fill="none"><path d="M429 128V148"/><path d="M471 128V148"/></g>
+<path d="M429 172V190M471 172V190" stroke="var(--muted)" stroke-width="1"/>
+<path d="M431 182H469" stroke="var(--accent)" stroke-width="1.5" marker-start="url(#arrRes)" marker-end="url(#arrRes)"/>
+<g font-size="12" text-anchor="middle">
+<text x="450" y="204" font-weight="400" fill="var(--muted)">either side of the groove</text>
+<text x="90" y="228" font-weight="600" fill="var(--fg)">Comes straight</text>
+<text x="270" y="228" font-weight="600" fill="var(--fg)">Bend 90° at the body</text>
+<text x="450" y="228" font-weight="600" fill="var(--fg)">Seat across the groove</text>
+</g>
+</g>
+</svg>`;
+
+const FIG_LED_FIT = `<svg viewBox="0 0 480 290" width="100%" role="img" aria-label="The RGB LED's four legs are closer together than the breadboard holes; on the left they are bunched and miss the holes, on the right they are fanned out and sit in four adjacent holes" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arrLed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+<rect x="70" y="158" width="100" height="26" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<rect x="310" y="158" width="100" height="26" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<g fill="var(--line)">
+<rect x="86" y="166" width="8" height="8"/><rect x="106" y="166" width="8" height="8"/><rect x="126" y="166" width="8" height="8"/><rect x="146" y="166" width="8" height="8"/>
+<rect x="326" y="166" width="8" height="8"/><rect x="346" y="166" width="8" height="8"/><rect x="366" y="166" width="8" height="8"/><rect x="386" y="166" width="8" height="8"/>
+</g>
+<g stroke="#9aa0a3" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M105 77V132"/><path d="M115 77V148"/><path d="M125 77V132"/><path d="M135 77V132"/>
+<path d="M345 77V95L330 170"/><path d="M355 77V95L350 170"/><path d="M365 77V95L370 170"/><path d="M375 77V95L390 170"/>
+</g>
+<g stroke="none">
+<circle cx="105" cy="132" r="3.5" fill="#e03a3a"/><circle cx="115" cy="148" r="3.5" fill="#8a1c1c"/><circle cx="125" cy="132" r="3.5" fill="#2ea36b"/><circle cx="135" cy="132" r="3.5" fill="#2f6fd6"/>
+<circle cx="330" cy="170" r="3.5" fill="#e03a3a"/><circle cx="350" cy="170" r="3.5" fill="#8a1c1c"/><circle cx="370" cy="170" r="3.5" fill="#2ea36b"/><circle cx="390" cy="170" r="3.5" fill="#2f6fd6"/>
+</g>
+<g fill="#f4f6f7" stroke="#b9c2c4" stroke-width="1.5">
+<path d="M92 70V52A28 22 0 0 1 148 52V70Z"/><rect x="86" y="70" width="68" height="7" rx="1"/>
+<path d="M332 70V52A28 22 0 0 1 388 52V70Z"/><rect x="326" y="70" width="68" height="7" rx="1"/>
+</g>
+<path d="M328 128H312" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrLed)"/><path d="M392 128H408" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrLed)"/>
+<g font-size="12" text-anchor="middle">
+<text x="195" y="115" font-weight="600" fill="#d64545" text-anchor="start">✕ won't fit</text>
+<text x="120" y="212" font-weight="600" fill="var(--fg)">Legs too close</text>
+<text x="360" y="212" font-weight="600" fill="var(--fg)">Fan them out</text>
+<text x="360" y="230" font-weight="400" fill="var(--muted)">Spread gently by hand, don't snap</text>
+<text x="240" y="274" font-weight="400" fill="var(--muted)">Left to right: R, common (longest), G, B</text>
+</g>
+</svg>`;
+// In this setup the breadboard stands upright: row numbers (1–63) on the long edge, column letters a–j, groove between e|f.
+// In a numbered row a–e are connected, as are f–j. Each part has its own block of rows so nothing overlaps.
+const DIRECT = "This part does not go on the breadboard: its wires go straight to the Arduino and to the + / − rails.";
+const POS = {
+  "Power rails": "Rails have no letter-number: they are the rows along the long edge marked with a red (+) and a blue (−) line. Any hole works.",
+  "LCD": DIRECT, "Joystick": DIRECT, "Servo": DIRECT, "Distance": DIRECT, "Sound": DIRECT, "IR receiver": DIRECT,
+  "RGB LED": [["LED R leg","c44"],["LED common (longest) leg","c45"],["LED G leg","c46"],["LED B leg","c47"],
+    ["330Ω (R)","e44 ↔ f44"],["330Ω (G)","e46 ↔ f46"],["330Ω (B)","e47 ↔ f47"],
+    ["Wire → Arduino 3","h44"],["Wire → Arduino 5","h46"],["Wire → Arduino 11","h47"],["Wire → + rail","a45"]],
+  "Buzzer": [["Buzzer + (long) leg","c50"],["Buzzer − (short) leg","c53 (c52 also works, depending on leg spacing)"],
+    ["Wire → Arduino 10","a50"],["Wire → − rail","a53"]],
+  "Light (LDR)": [["LDR leg 1","c30"],["LDR leg 2","c33"],["10K resistor","d33 ↔ d37 (does not cross the groove, same column)"],
+    ["Wire → + rail","a30"],["Wire → Arduino A1","a33"],["Wire → − rail","a37"]],
+  "Temperature (NTC)": [["NTC leg 1","c20"],["NTC leg 2","c23"],["10K resistor","d23 ↔ d27 (does not cross the groove, same column)"],
+    ["Wire → + rail","a20"],["Wire → Arduino A0","a23"],["Wire → − rail","a27"]],
+  "Motor": [["BC337 C leg","c10 (flat face to the left, towards column a)"],["BC337 B leg","c11"],["BC337 E leg","c12"],
+    ["1K resistor","e11 ↔ f11 (across the groove)"],["Wire → Arduino 6","h11"],["Wire → − rail","a12"],
+    ["Motor wire 1","a10"],["Motor wire 2","+ rail"]],
+};
+// Each step: part name, part pins (top to bottom) and where each pin connects.
+const STEPS = [
+ { short:"Intro", title:"Get to know the parts", comp:null, wires:[],
+   figs:[{t:"Identify the resistors",svg:FIG_RES,c:"Read the bands from the left with the gold band on the right. Direction does not matter."}],
+   todo:["<b>Unplug</b> the Arduino's USB cable. Always wire with the board powered off.",
+     "Place the board as in the drawing, USB socket on the left. The long black header on top holds the <b>digital pins</b> (0–13); the two headers at the bottom hold the <b>power</b> (5V, GND) and <b>analog</b> (A0–A5) pins.",
+     "Pin names are printed in white right next to the black headers. Pins marked <code>~</code> support PWM (3, 5, 6, 9, 10, 11).",
+     "The rows along the long edges marked with red (+) and blue (−) lines are the <b>power rails</b>: every hole in a rail is connected.",
+     "The holes in the middle are connected in groups of 5; the centre groove separates the two halves. <b>If your breadboard is upright</b> (numbers along the long edge), the 5 connected holes sit side by side in the same numbered row: a–e is one group, f–j another. The drawings show a horizontal breadboard; the <b>letter-number table</b> in each step is for an upright one.",
+     "The thin metal posts sticking out of a module's edge are its <b>header pins</b>; the female (socket) end of a jumper wire slides onto them.",
+     "Jumper wires: male-to-male (pins on both ends) for the breadboard and the Arduino; male-to-female (one socket end) for module pins (LCD, joystick, HC-SR04)."],
+   warn:"Unplug USB while you add or remove wires. Never connect the 9V battery to the Arduino's 5V rail or to the motor.",
+   test:null },
+ { short:"Power rails", title:"Power the breadboard from the Arduino", comp:null,
+   wires:[{from:"5V",rail:"+",c:RED},{from:"GND",rail:"-",c:BLK}],
+   todo:["Plug a red male-to-male wire into the <code>5V</code> socket on the Arduino's bottom header.",
+     "Plug its other end into the breadboard rail with the <b>red (+)</b> line.",
+     "Plug a black wire into the <code>GND</code> socket right next to <code>5V</code>.",
+     "Plug its other end into the rail with the <b>blue (−)</b> line.",
+     "The breadboard has a + and − rail pair along both long edges. Either one works; the drawings sometimes show the top pair, sometimes the bottom. For convenience you can join them: top + to bottom +, top − to bottom −.",
+     "If the red or blue line has a gap in the middle of the breadboard, the rail is split in two. Bridge the halves with a short wire (red to red, blue to blue), or parts on the far half get no power.",
+     "From now on a part's 5V (VCC, +) lead goes to the red rail and its GND (−) lead to the blue rail. Not every part has both: the RGB LED, for example, only connects to the + rail."],
+   warn:"Never let 5V touch GND directly (short circuit). Don't use the breadboard power module for now; the Arduino supplies power over USB.",
+   test:null },
+ { short:"LCD", title:"16x2 LCD (I2C backpack)",
+   comp:{name:"LCD backpack (I2C)",pins:["GND","VCC","SDA","SCL"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"A4",c:SIG[1]},{to:3,from:"A5",c:SIG[0]}],
+   todo:["The small blue board on the back of the LCD has 4 pins, labelled GND, VCC, SDA and SCL.",
+     "Take 4 <b>male-to-female</b> wires and push the female ends onto the LCD's pins.",
+     "<code>GND</code> → breadboard blue (−) rail.",
+     "<code>VCC</code> → breadboard red (+) rail.",
+     "<code>SDA</code> → Arduino <code>A4</code>.",
+     "<code>SCL</code> → Arduino <code>A5</code>.",
+     "Plug USB back in: the backlight should come on."],
+   warn:"Backlight on but no text? Slowly turn the small blue screw (trimpot) on the back; it sets the contrast.",
+   test:"Flash <code>tools/i2c_scan</code> and check the serial monitor to confirm the display's I2C address (0x27 or 0x3F)." },
+ { short:"Joystick", title:"XY joystick module",
+   comp:{name:"Joystick",pins:["GND","+5V","VRx","VRy","SW"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"A3",c:SIG[0]},{to:3,from:"A2",c:SIG[1]},{to:4,from:"8",c:SIG[2]}],
+   figs:[{t:"How to hold it",svg:JOY_HOLD,c:"Knob up, the 5 pins facing you. The far side is up, your left is left (back)."}],
+   todo:["Lay the module on the desk with the knob up. Its 5 metal <b>pins</b> (the thin posts on one edge) should point <b>towards you</b> (see the drawing).",
+     "Held like this, the side away from you is <b>up</b> and your left is <b>left</b>. Always hold it this way; the firmware maps directions for this orientation.",
+     "Pin names are printed in small letters next to the pins (sometimes on the back). The order varies between models: go by the <b>labels</b>, not by the order in the drawing.",
+     "Push the female (socket) ends onto the pins and the male ends into the Arduino and the breadboard.",
+     "<code>GND</code> → blue (−) rail, <code>+5V</code> → red (+) rail.",
+     "<code>VRy</code> → Arduino <code>A2</code> (up/down).",
+     "<code>SW</code> → Arduino <code>8</code>. Pressing the knob down makes it \"click\"; this replaces a push button.",
+     "Short click = <b>select</b>, push left or hold for 1 second = <b>back</b>, hold for 3 seconds = <b>emergency stop and main menu</b>.",
+     "<code>VRx</code> → Arduino <code>A3</code> (left/right). Pushing left = <b>back</b>."],
+   warn:null,
+   test:"<code>JX</code> and <code>JY</code> read ~512 at rest and move towards 0 or 1023 when pushed. Verify the directions in the serial monitor (and adjust thresholds in <code>config.h</code> if needed). Clicking the knob prints <code>JSW basma ... ms -> SEC / GERI / ACIL DURDURMA</code> (press time → select / back / emergency stop) on the serial monitor." },
+ { short:"RGB LED", title:"RGB LED (common anode)",
+   comp:{name:"RGB LED",pins:["R (via 330Ω)","Common (longest)","G (via 330Ω)","B (via 330Ω)"]},
+   wires:[{to:0,from:"3",c:SIG[3]},{to:1,rail:"+",c:RED},{to:2,from:"5",c:SIG[2]},{to:3,from:"11",c:SIG[1]}],
+   figs:[{t:"The RGB LED's legs",svg:FIG_LEGS,c:"Hold the LED legs down. The longest leg is the <b>common (+)</b>, second from the left. The usual order is R, common, G, B; we check it by lighting each colour."},
+         {t:"Spread the LED legs",svg:FIG_LED_FIT,c:"The LED's legs are closer together than the breadboard holes. Gently fan them out by hand, the two outer legs a little more, so each leg sits in its own neighbouring hole. Don't snap or cut the legs."},
+         {t:"Identify the resistors",svg:FIG_RES,c:"This step uses <b>330Ω</b> (orange, orange, brown bands). Keep the gold band on the right and read from the left. Resistors have no direction."},
+         {t:"Bend the resistor legs",svg:FIG_BEND_RES,c:"Resistors come with straight legs. Bend both legs down 90° right at the body into an upside-down U. The legs go into the holes <b>directly on either side</b> of the groove, in the same column (about 8 mm apart), as in the layout drawing."},
+         {t:"Breadboard layout",svg:FIG_BOARD,c:"The LED's 4 legs go into 4 neighbouring columns. From each colour leg's column a 330Ω resistor crosses <b>over</b> the groove to the other half. A red wire runs from the common leg's column to the + rail. The drawing shows a horizontal breadboard; on an upright one use the letter-number table above."}],
+   todo:["The LED has 4 legs. The <b>longest leg</b> is the common (+) leg (drawing 1).",
+     "Put the LED in the top half near the groove, with the 4 legs side by side in <b>4 separate columns</b>.",
+     "Common leg's column → red (+) rail.",
+     "Take three <b>330Ω</b> resistors (drawing 2). Put one in the column of each of the R, G and B legs, with the resistor's other leg in the <b>same column</b> across the groove (drawing 3).",
+     "Run wires from the resistors' columns in the bottom half to the Arduino: R → <code>3</code>, G → <code>5</code>, B → <code>11</code>."],
+   warn:"Never connect the LED to a pin without a resistor or it burns out. This LED is active-low: it lights when the pin is LOW, and the code accounts for that.",
+   test:"Type <code>r</code>, <code>g</code>, <code>b</code>, <code>w</code> in the serial monitor: it should light red, green, blue, white. <code>o</code> turns it off." },
+ { short:"Buzzer", title:"Active buzzer",
+   comp:{name:"Active buzzer",pins:["+ (long leg)","− (short leg)"]},
+   wires:[{to:0,from:"10",c:SIG[4]},{to:1,rail:"-",c:BLK}],
+   todo:["The leg under the <code>+</code> mark on the buzzer is the long leg.",
+     "<code>+</code> leg → Arduino <code>10</code>.",
+     "<code>−</code> leg → blue (−) rail."],
+   warn:"This is an active buzzer: it beeps at one pitch and cannot play melodies.",
+   test:"Type <code>z</code> in the serial monitor: you should hear a short beep." },
+ { short:"Servo", title:"SG90 servo motor",
+   comp:{name:"SG90 servo",pins:["Brown","Red","Orange"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"9",c:SIG[4]}],
+   todo:["The servo has a three-colour cable with a female plug. Extend it with male-to-male wires.",
+     "<b>Brown</b> → blue (−) rail.",
+     "<b>Red</b> → red (+) rail.",
+     "<b>Orange</b> → Arduino <code>9</code>."],
+   warn:"Don't run the servo and the DC motor at full power together; USB may not supply enough current.",
+   test:"Type <code>0</code>, <code>5</code>, <code>9</code> in the serial monitor: the servo turns to 0°, 90°, 180°." },
+ { short:"Distance", title:"HC-SR04 distance sensor",
+   comp:{name:"HC-SR04",pins:["VCC","Trig","Echo","GND"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"12",c:SIG[0]},{to:2,from:"13",c:SIG[2]},{to:3,rail:"-",c:BLK}],
+   todo:["The sensor's 4 pins are at the bottom, labelled on the front.",
+     "<code>VCC</code> → red (+) rail, <code>GND</code> → blue (−) rail.",
+     "<code>Trig</code> → Arduino <code>12</code>.",
+     "<code>Echo</code> → Arduino <code>13</code>.",
+     "Point the sensor's two \"eyes\" at open space."],
+   warn:null,
+   test:"<code>DIST</code> is in centimetres and should drop as your hand gets closer. <code>-1</code> means out of range." },
+ { short:"Light (LDR)", title:"LDR light sensor",
+   comp:{name:"LDR + 10K resistor",pins:["LDR top leg","Midpoint (LDR+10K)","10K bottom leg"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"A1",c:SIG[1]},{to:2,rail:"-",c:BLK}],
+   figs:[{t:"Identify the resistors",svg:FIG_RES,c:"Read the bands from the left with the gold band on the right. Direction does not matter."}],
+   todo:["We build a voltage \"divider\" from the LDR (a small disc with a squiggly face) and a <b>10K</b> resistor (brown-black-orange).",
+     "One LDR leg → red (+) rail.",
+     "The other LDR leg and one end of the 10K meet in the <b>same column</b>. From that column, a wire → Arduino <code>A1</code>.",
+     "The other end of the 10K → blue (−) rail.",
+     "Neither the LDR nor the resistor has a direction."],
+   warn:null,
+   test:"<code>LIGHT</code> drops when you cover it with your hand and rises in bright light." },
+ { short:"Temperature (NTC)", title:"NTC temperature sensor",
+   comp:{name:"NTC + 10K resistor",pins:["NTC top leg","Midpoint (NTC+10K)","10K bottom leg"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"A0",c:SIG[3]},{to:2,rail:"-",c:BLK}],
+   figs:[{t:"Identify the resistors",svg:FIG_RES,c:"Read the bands from the left with the gold band on the right. Direction does not matter."}],
+   todo:["Same idea as the LDR, this time with the NTC (a small black bead) and a second <b>10K</b> resistor.",
+     "One NTC leg → red (+) rail.",
+     "The other NTC leg and one end of the 10K share a column; from that column → Arduino <code>A0</code>.",
+     "The other end of the 10K → blue (−) rail."],
+   warn:null,
+   test:"<code>TEMP</code> should be close to room temperature (20–28 °C) and rise when you hold the NTC between your fingers." },
+ { short:"Sound", title:"Sound sensor board",
+   comp:{name:"Sound sensor",pins:["VCC (+)","GND (G)","DO"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,rail:"-",c:BLK},{to:2,from:"4",c:SIG[2]}],
+   todo:["Check the board's pin labels: use VCC (or +), GND (or G) and <code>DO</code> (digital out). Leave <code>AO</code> unconnected if present; A3 is used by the joystick.",
+     "<code>VCC</code> → red (+) rail, <code>GND</code> → blue (−) rail.",
+     "<code>DO</code> → Arduino <code>4</code>."],
+   warn:null,
+   test:"<code>SOUND</code> only reads 0 or 1 and should change when you clap. If it doesn't, slowly turn the blue screw on the board until its small LED blinks with the sound." },
+ { short:"Motor", title:"DC motor and BC337 transistor",
+   comp:{name:"BC337 + DC motor",pins:["Base B (via 1K)","Emitter E","Motor lead 2"]},
+   wires:[{to:0,from:"6",c:SIG[0]},{to:1,rail:"-",c:BLK},{to:2,rail:"+",c:RED}],
+   figs:[{t:"Identify the resistors",svg:FIG_RES,c:"Read the bands from the left with the gold band on the right. Direction does not matter."}],
+   todo:["With the BC337's <b>flat face towards you</b>, the legs from left to right are C (collector), B (base), E (emitter). Put each leg in its own column.",
+     "<b>E</b> → blue (−) rail.",
+     "<b>B</b>: put a <b>1K</b> resistor (brown-black-red) in between; the resistor's other end → Arduino <code>6</code>.",
+     "<b>C</b> → one motor lead.",
+     "The other motor lead → red (+) rail."],
+   warn:"Never drive the motor straight from an Arduino pin, always through the transistor. The kit has no flyback diode: if the Arduino resets while the motor runs, lower <code>MOTOR_MAX_PWM</code> in <code>config.h</code>.",
+   test:"Type <code>+</code> in the serial monitor: the motor speeds up a little each time. <code>x</code> stops it." },
+ { short:"IR receiver", title:"IR remote receiver",
+   comp:{name:"IR receiver",pins:["OUT (S)","GND (−)","VCC (+)"]},
+   wires:[{to:0,from:"2",c:SIG[1]},{to:1,rail:"-",c:BLK},{to:2,rail:"+",c:RED}],
+   todo:["The IR receiver's pin order differs between modules. <b>Before plugging in</b>, check the labels on the board (S/OUT, −/GND, +/VCC).",
+     "<code>OUT</code> → Arduino <code>2</code>.",
+     "<code>GND</code> → blue (−) rail, <code>VCC</code> → red (+) rail."],
+   warn:"Swapping VCC and GND makes the receiver hot and can destroy it. If unsure, double-check the pin markings on the module or its datasheet first.",
+   test:"This is the last stage: read the remote's button codes in the serial monitor with <code>ir_codes</code>." }
+];
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function compLayout(comp){
+  const n = comp.pins.length, top = 250 - (44 + n*36)/2;
+  return { top, h: 44 + n*36, py: i => top + 44 + i*36 + 6 };
+}
+function route(w, k, comp){
+  const L = compLayout(comp), py = L.py(w.to), lx = 560 + k*16;
+  if (w.rail) return [[640,py],[lx,py],[lx,RAIL[w.rail]]];
+  const p = PIN[w.from];
+  const ly = p.side === "top" ? 130 - k*14 : 416 + k*12;
+  return [[p.x,p.y],[p.x,ly],[lx,ly],[lx,py],[640,py]];
+}
+const poly = (pts, c, cls, op) => `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" class="${cls}"/>` +
+  `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="${c}" opacity="${op}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="${c}" opacity="${op}"/>`;
+
+function board(active){
+  let s = `<rect x="40" y="150" width="480" height="250" rx="14" fill="var(--pcb)" stroke="var(--pcb-edge)" stroke-width="2"/>
+  <rect x="18" y="185" width="70" height="62" rx="4" fill="#b9c2c4" stroke="#7d8789"/><text x="53" y="221" text-anchor="middle" font-size="13" fill="#2a3133">USB</text>
+  <rect x="24" y="300" width="56" height="58" rx="4" fill="#26292a"/><text x="52" y="333" text-anchor="middle" font-size="12" fill="#c9d0d2">DC</text>
+  <rect x="250" y="250" width="150" height="44" rx="3" fill="#1d2224"/><text x="325" y="276" text-anchor="middle" font-size="13" fill="#9fb3b6">ATmega328P</text>
+  <text x="120" y="290" font-size="22" font-weight="600" fill="var(--pcb-text)" font-family="Space Grotesk, sans-serif">UNO</text>`;
+  const hdr = (x0,n,y) => `<rect x="${x0-9}" y="${y-8}" width="${n*20-2}" height="16" rx="2" fill="var(--header)"/>`;
+  s += hdr(150,10,158) + hdr(350,8,158) + hdr(170,8,392) + hdr(360,6,392);
+  for (const [n,p] of Object.entries(PIN)) {
+    if (n === "NC") continue;
+    const on = active.has(n), y = p.side === "top" ? 158 : 392;
+    s += `<rect x="${p.x-4}" y="${y-4}" width="8" height="8" fill="${on ? "#ffd34d" : "#555c5e"}"/>`;
+    const lbl = (PWM.has(n) ? "~" : "") + n.trim(), ty = p.side === "top" ? 172 : 378;
+    s += `<text transform="translate(${p.x+3.5},${ty}) rotate(-90)" text-anchor="${p.side==="top"?"end":"start"}" font-size="12" font-weight="${on?600:400}" fill="${on ? "#ffd34d" : "var(--pcb-text)"}">${esc(lbl)}</text>`;
+  }
+  s += `<text x="${(150+330)/2}" y="140" text-anchor="middle" font-size="12" fill="var(--muted)">DIGITAL PINS</text>
+  <text x="240" y="428" text-anchor="middle" font-size="12" fill="var(--muted)">POWER</text><text x="410" y="428" text-anchor="middle" font-size="12" fill="var(--muted)">ANALOG</text>`;
+  return s;
+}
+function rails(){
+  let s = `<rect x="30" y="455" width="850" height="60" rx="6" fill="var(--breadboard)" stroke="var(--line)"/>`;
+  for (const [sign,y,c] of [["+",470,RED],["-",500,"#2f6fd6"]]) {
+    s += `<line x1="60" y1="${y}" x2="870" y2="${y}" stroke="${c}" stroke-width="2" opacity=".55"/>`;
+    for (let x=70; x<870; x+=14) s += `<rect x="${x-2}" y="${y-2}" width="4" height="4" fill="var(--muted)" opacity=".5"/>`;
+    s += `<text x="44" y="${y+5}" text-anchor="middle" font-size="16" font-weight="600" fill="${c}">${sign==="+"?"+":"−"}</text>`;
+  }
+  return s + `<text x="455" y="540" text-anchor="middle" font-size="12" fill="var(--muted)">BREADBOARD POWER RAILS</text>`;
+}
+function draw(i){
+  const st = STEPS[i], active = new Set();
+  const railWires = STEPS[1].wires;
+  let wires = "";
+  if (i >= 1) railWires.forEach(w => { active.add(w.from); wires += poly([[PIN[w.from].x,400],[PIN[w.from].x,RAIL[w.rail]]], w.c, i===1?"wire-new":"", i===1?1:.35); });
+  let comp = "";
+  if (st.comp) {
+    const L = compLayout(st.comp);
+    comp += `<rect x="640" y="${L.top}" width="220" height="${L.h}" rx="10" fill="var(--comp)" stroke="var(--comp-edge)" stroke-width="1.5"/>
+      <text x="750" y="${L.top+26}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--fg)" font-family="Space Grotesk, sans-serif">${esc(st.comp.name)}</text>`;
+    st.comp.pins.forEach((p,j) => {
+      const used = st.wires.some(w => w.to === j);
+      comp += `<rect x="636" y="${L.py(j)-5}" width="10" height="10" fill="${used ? "#ffd34d" : "var(--comp-edge)"}"/>
+        <text x="654" y="${L.py(j)+4}" font-size="13" fill="${used ? "var(--fg)" : "var(--muted)"}">${esc(p)}</text>`;
+    });
+    st.wires.forEach((w,k) => { if (w.from) active.add(w.from); wires += poly(route(w,k,st.comp), w.c, "wire-new", 1); });
+  }
+  document.getElementById("diagram").innerHTML =
+    `<svg viewBox="0 0 900 550" role="img" aria-label="${esc(st.title)} wiring diagram">${rails()}${board(active)}${comp}${wires}</svg>`;
+}
+
+let cur = 0, done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem("zos-done") || "[]")); cur = Math.min(+localStorage.getItem("zos-cur") || 0, STEPS.length-1); } catch (e) {}
+const save = () => { try { localStorage.setItem("zos-done", JSON.stringify([...done])); localStorage.setItem("zos-cur", cur); } catch (e) {} };
+
+function render(){
+  const st = STEPS[cur];
+  document.getElementById("steps").innerHTML = STEPS.map((s,i) =>
+    `<button type="button" data-i="${i}" class="${done.has(i)?"done":""}" ${i===cur?'aria-current="step"':""}>${done.has(i)?"✓ ":""}${i}. ${esc(s.short)}</button>`).join("");
+  document.getElementById("eyebrow").textContent = cur === 0 ? "Before you start" : `Step ${cur} / ${STEPS.length-1}`;
+  document.getElementById("title").textContent = st.title;
+  const P = POS[st.short];
+  document.getElementById("pos").innerHTML = !P ? "" : `<div class="pos"><b>On your breadboard (upright)</b>` +
+    (typeof P === "string" ? `<p>${P}</p>` : `<table>${P.map(([a,b]) => `<tr><td>${a}</td><td class="mono">${b}</td></tr>`).join("")}</table><p>Letters (a–j) are printed along the short edge of the breadboard, numbers along the long edge. This table takes priority over the drawings.</p>`) + `</div>`;
+  document.getElementById("todo").innerHTML = st.todo.map(t => `<li>${t}</li>`).join("");
+  document.getElementById("side").innerHTML =
+    (st.warn ? `<div class="box warn"><b>Caution</b>${st.warn}</div>` : "") +
+    (st.test ? `<div class="box test"><b>Test</b>${st.test}</div>` : "");
+  document.getElementById("doneBox").checked = done.has(cur);
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === STEPS.length-1;
+  document.getElementById("count").textContent = `${done.size} / ${STEPS.length} steps done`;
+  document.getElementById("figs").innerHTML = (st.figs || []).map((f,i) => `<figure><figcaption><b>${i+1}. ${f.t}</b></figcaption>${f.svg}<p>${f.c || ""}</p></figure>`).join("");
+  document.querySelectorAll("#figs svg").forEach(v => v.style.maxWidth = v.viewBox.baseVal.width * 1.4 + "px");
+  document.getElementById("dnote").textContent = st.comp ? "This diagram only shows which pin goes where; resistors and the breadboard are simplified. The part's real breadboard layout is " + (st.figs ? "in the drawings below." : "described in the steps below.") : "";
+  draw(cur); save();
+}
+const go = i => { cur = Math.max(0, Math.min(STEPS.length-1, i)); render(); };
+document.getElementById("steps").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); });
+document.getElementById("prev").onclick = () => go(cur-1);
+document.getElementById("next").onclick = () => go(cur+1);
+document.getElementById("doneBox").onchange = e => { e.target.checked ? done.add(cur) : done.delete(cur); render(); };
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight") go(cur+1); if (e.key === "ArrowLeft") go(cur-1); });
+render();
+</script>

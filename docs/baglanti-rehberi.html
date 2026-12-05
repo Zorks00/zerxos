@@ -1,0 +1,507 @@
+<title>ZerxOS Bağlantı Rehberi</title>
+<style>
+/* Düzen: üstte adım şeridi, ortada büyük devre çizimi, altında yapılacaklar listesi */
+:root {
+  --bg: #f3f5f4; --panel: #ffffff; --fg: #17201e; --muted: #5b6764; --line: #d5dcda;
+  --accent: #0e7c6b; --accent-soft: #dff1ec; --warn: #9a5b00; --warn-soft: #fff2dc;
+  --pcb: #136a7a; --pcb-edge: #0d4f5b; --pcb-text: #e3f6f8; --header: #1c1f20;
+  --rail-plus: #d43c3c; --rail-minus: #2f6fd6; --breadboard: #ece9e1; --comp: #fbfcfc; --comp-edge: #9aa6a3;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101615; --panel: #182120; --fg: #e5ecea; --muted: #9aaba7; --line: #2c3a38;
+  --accent: #4cc9b0; --accent-soft: #173a34; --warn: #f0b35a; --warn-soft: #3a2a12;
+  --pcb: #17707f; --pcb-edge: #0b3f48; --breadboard: #2a2c2a; --comp: #1f2a29; --comp-edge: #5d6d6a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101615; --panel: #182120; --fg: #e5ecea; --muted: #9aaba7; --line: #2c3a38;
+  --accent: #4cc9b0; --accent-soft: #173a34; --warn: #f0b35a; --warn-soft: #3a2a12;
+  --pcb: #17707f; --pcb-edge: #0b3f48; --breadboard: #2a2c2a; --comp: #1f2a29; --comp-edge: #5d6d6a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h2 { font-size: 1.35rem; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 65ch; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: 500 13px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.steps button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.steps button.done:not([aria-current]) { background: var(--accent-soft); border-color: var(--accent); }
+.steps button:focus-visible, .nav button:focus-visible, label.check:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.stephead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.diagram { overflow-x: auto; border-radius: 10px; background: var(--bg); }
+.diagram svg { display: block; min-width: 720px; width: 100%; height: auto; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+ol.todo { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+ol.todo li { padding-left: 4px; }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.side { display: grid; gap: 12px; align-content: start; }
+.box { border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.box b { display: block; font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.box.warn { background: var(--warn-soft); color: var(--fg); }
+.box.warn b { color: var(--warn); }
+.box.test { background: var(--accent-soft); }
+.pos { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 8px; }
+.pos b { font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.pos table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.pos td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.pos td.mono { font-weight: 600; white-space: normal; }
+.pos p { margin: 0; font-size: 14px; color: var(--muted); }
+.dnote { margin: 0; font-size: 14px; color: var(--muted); }
+.dnote:empty { display: none; }
+.figs { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.figs:empty { display: none; }
+.figs figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.figs figcaption b { font: 600 13px var(--f-display); }
+.figs svg { width: 100%; height: auto; display: block; margin: 0 auto; }  /* max-width JS'te: viewBox genişliği × 1.4, yazılar ~17px */
+.figs p { margin: 0; font-size: 15px; color: var(--fg); max-width: 65ch; }
+.box.test b { color: var(--accent); }
+.nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.nav button { font: 600 15px var(--f-body); border-radius: 10px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.nav button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.nav button:disabled { opacity: .4; cursor: default; }
+label.check { display: inline-flex; gap: 8px; align-items: center; font-weight: 500; cursor: pointer; border-radius: 8px; padding: 4px 6px; }
+label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+svg text { font-family: var(--f-mono); }
+@media (prefers-reduced-motion: no-preference) { .wire-new { stroke-dasharray: 900; animation: draw 0.9s ease-out both; } @keyframes draw { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ZerxOS bağlantı rehberi</h1>
+    <p class="lede">Arduino UNO'ya parçaları tek tek bağlamak için adım adım rehber. Her adımda yalnız o adımın kabloları renkli çizilir; önceki adımların kabloları yerinde kalır. Her adımın sonunda verilen test notuyla bağlantıyı seri monitörden doğrulayabilirsin.</p>
+  </header>
+
+  <nav class="steps" id="steps" aria-label="Adımlar"></nav>
+
+  <section class="card" aria-live="polite">
+    <div class="stephead">
+      <div><div class="eyebrow" id="eyebrow"></div><h2 id="title"></h2></div>
+      <label class="check"><input type="checkbox" id="doneBox"> Bu adımı yaptım</label>
+    </div>
+    <div class="diagram" id="diagram"></div>
+    <div class="figs" id="figs"></div>
+    <p class="dnote" id="dnote"></p>
+    <div class="legend">
+      <span style="--c:#d43c3c">5V / artı (+)</span>
+      <span style="--c:#222">GND / eksi (−)</span>
+      <span style="--c:#e0a100">Sinyal kabloları (renk fark etmez)</span>
+    </div>
+    <div class="cols">
+      <div><div id="pos"></div><ol class="todo" id="todo"></ol></div>
+      <div class="side" id="side"></div>
+    </div>
+    <div class="nav">
+      <button id="prev" type="button">← Önceki</button>
+      <span class="mono" id="count" style="color:var(--muted)"></span>
+      <button id="next" type="button" class="primary">Sonraki →</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOP_L = ["SCL","SDA","AREF","GND  ","13","12","11","10","9","8"];
+const TOP_R = ["7","6","5","4","3","2","1","0"];
+const BOT_L = ["NC","IOREF","RESET","3.3V","5V","GND","GND ","VIN"];
+const BOT_A = ["A0","A1","A2","A3","A4","A5"];
+const PWM = new Set(["3","5","6","9","10","11"]);
+const PIN = {};
+TOP_L.forEach((n,i)=>PIN[n]={x:150+i*20,y:150,side:"top"});
+TOP_R.forEach((n,i)=>PIN[n]={x:350+i*20,y:150,side:"top"});
+BOT_L.forEach((n,i)=>PIN[n]={x:170+i*20,y:400,side:"bot"});
+BOT_A.forEach((n,i)=>PIN[n]={x:360+i*20,y:400,side:"bot"});
+const RAIL = {"+":470,"-":500};
+const RED="#d43c3c", BLK="#222", SIG=["#e0a100","#2f8fd6","#2ea36b","#d36ac2","#f07b2a"];
+
+const JOY_HOLD = `<svg viewBox="0 0 300 310" role="img" aria-label="Joystick nasıl tutulur: iğneler sana bakar, uzak taraf yukarı, sol taraf sol" style="width:100%;max-width:300px;display:block;margin:4px auto 0">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--accent)"/></marker></defs>
+<line x1="150" y1="48" x2="150" y2="14" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+<text x="162" y="26" font-size="12" font-weight="600" fill="var(--accent)">YUKARI</text>
+<line x1="66" y1="118" x2="16" y2="118" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+<text x="16" y="104" font-size="12" font-weight="600" fill="var(--accent)">SOL</text><text x="16" y="140" font-size="11" fill="var(--accent)">(geri)</text>
+<rect x="70" y="52" width="160" height="148" rx="10" fill="var(--pcb)" stroke="var(--pcb-edge)" stroke-width="2"/>
+<circle cx="150" cy="116" r="44" fill="#2b2f30"/><circle cx="150" cy="116" r="28" fill="#41484a"/>
+<text x="150" y="120" text-anchor="middle" font-size="10" fill="#c9d0d2">topuz</text>
+<rect x="96" y="176" width="108" height="18" rx="2" fill="var(--header)"/>
+${[0,1,2,3,4].map(i=>`<line x1="${110+i*20}" y1="185" x2="${110+i*20}" y2="226" stroke="#c9a64a" stroke-width="4" stroke-linecap="round"/>`).join("")}
+${["GND","+5V","VRx","VRy","SW"].map((n,i)=>`<text transform="translate(${114+i*20},234) rotate(90)" font-size="11" font-weight="600" fill="var(--fg)">${n}</text>`).join("")}
+<text x="150" y="292" text-anchor="middle" font-size="12" fill="var(--muted)">SEN BURADASIN: iğneler sana bakıyor</text>
+</svg>`;
+const RES = (y, label, note, bands) => `<text x="20" y="${y-20}" font-size="12" font-weight="600" fill="var(--fg)">${label}</text><text x="280" y="${y-20}" text-anchor="end" font-size="11" fill="var(--muted)">${note}</text>
+<line x1="20" y1="${y}" x2="280" y2="${y}" stroke="#9aa0a3" stroke-width="3"/>
+<rect x="95" y="${y-12}" width="110" height="24" rx="11" fill="#e6cf9f" stroke="#b89c66"/>
+${bands.map((c,i)=>`<rect x="${[112,130,148,182][i]}" y="${y-12}" width="9" height="24" fill="${c}"/>`).join("")}`;
+const OR="#f08a24", BR="#7a4a24", BK="#222", RD="#d43c3c", GD="#c9a64a";
+const FIG_RES = `<svg viewBox="0 0 300 200" role="img" aria-label="Dirençlerin renk şeritleri">
+${RES(45,"330Ω","turuncu·turuncu·kahve",[OR,OR,BR,GD])}${RES(115,"1K","kahve·siyah·kırmızı",[BR,BK,RD,GD])}${RES(185,"10K","kahve·siyah·turuncu",[BR,BK,OR,GD])}</svg>`;
+const FIG_LEGS = `<svg viewBox="0 0 260 230" role="img" aria-label="RGB LED bacakları: R, ortak (en uzun), G, B">
+<path d="M88 95 V45 a42 42 0 0 1 84 0 V95 Z" fill="#f4f6f7" stroke="#b9c2c4" stroke-width="2" opacity=".9"/>
+<rect x="82" y="92" width="96" height="8" rx="2" fill="#e3e8ea" stroke="#b9c2c4"/>
+${[[102,"#e03a3a",165],[122,"#8a1c1c",205],[140,"#2ea36b",165],[158,"#2f6fd6",165]].map(([x,c,y2])=>
+ `<line x1="${x}" y1="100" x2="${x}" y2="${y2}" stroke="#9aa0a3" stroke-width="3"/><circle cx="${x}" cy="${y2}" r="4" fill="${c}"/>`).join("")}
+<text x="102" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#e03a3a">R</text>
+<text x="140" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#2ea36b">G</text>
+<text x="166" y="184" text-anchor="middle" font-size="12" font-weight="600" fill="#2f6fd6">B</text>
+<text x="122" y="224" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">ORTAK (+) en uzun</text>
+<text x="190" y="140" font-size="11" fill="var(--muted)">2. bacak</text><line x1="188" y1="136" x2="126" y2="136" stroke="var(--muted)" stroke-dasharray="3 3"/>
+</svg>`;
+const FIG_BOARD = (() => {
+  const X = i => 60 + i*28, rowsT = [80,100,120,140,160], rowsB = [200,220,240,260,280];
+  let h = `<svg viewBox="0 0 440 345" role="img" aria-label="RGB LED ve dirençlerin breadboard yerleşimi">
+  <rect x="10" y="18" width="420" height="300" rx="8" fill="var(--breadboard)" stroke="var(--line)"/>
+  <line x1="40" y1="30" x2="420" y2="30" stroke="#d43c3c" stroke-width="2" opacity=".6"/><line x1="40" y1="48" x2="420" y2="48" stroke="#2f6fd6" stroke-width="2" opacity=".6"/>
+  <text x="24" y="35" text-anchor="middle" font-size="14" font-weight="600" fill="#d43c3c">+</text><text x="24" y="53" text-anchor="middle" font-size="14" font-weight="600" fill="#2f6fd6">−</text>
+  <rect x="40" y="174" width="380" height="12" fill="var(--line)"/>`;
+  for (let i=0;i<13;i++) for (const y of [...rowsT,...rowsB]) h += `<rect x="${X(i)-2.5}" y="${y-2.5}" width="5" height="5" fill="var(--muted)" opacity=".45"/>`;
+  h += `<circle cx="186" cy="124" r="30" fill="#ffffff" opacity=".55" stroke="#b9c2c4"/>`;
+  [[3,"#e03a3a"],[4,"#8a1c1c"],[5,"#2ea36b"],[6,"#2f6fd6"]].forEach(([i,c]) => h += `<circle cx="${X(i)}" cy="140" r="5" fill="${c}"/>`);
+  h += `<polyline points="${X(4)},80 ${X(4)},30" fill="none" stroke="#d43c3c" stroke-width="4" stroke-linecap="round"/><circle cx="${X(4)}" cy="30" r="4" fill="#d43c3c"/><circle cx="${X(4)}" cy="80" r="4" fill="#d43c3c"/>`;
+  [[3,"#d36ac2","3"],[5,"#2ea36b","5"],[6,"#2f8fd6","11"]].forEach(([i,c,pin]) => {  // kablo renkleri büyük şemayla aynı; kırmızı yalnız +5V
+    const x = X(i);
+    h += `<line x1="${x}" y1="160" x2="${x}" y2="200" stroke="#9aa0a3" stroke-width="2"/>
+      <rect x="${x-5}" y="167" width="10" height="26" rx="4" fill="#e6cf9f" stroke="#b89c66"/>
+      <rect x="${x-5}" y="171" width="10" height="3" fill="${OR}"/><rect x="${x-5}" y="176" width="10" height="3" fill="${OR}"/><rect x="${x-5}" y="181" width="10" height="3" fill="${BR}"/><rect x="${x-5}" y="187" width="10" height="2" fill="${GD}"/>
+      <polyline points="${x},240 ${x},305" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="240" r="4" fill="${c}"/>
+      <text x="${x}" y="333" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">${pin}</text>`;
+  });
+  return h + `<text x="40" y="333" font-size="11" fill="var(--muted)">Arduino pini →</text>
+  <text x="300" y="100" font-size="11" fill="var(--muted)">LED</text><text x="300" y="183" font-size="11" fill="var(--muted)">330Ω'lar</text><text x="300" y="183" dy="14" font-size="11" fill="var(--muted)">oluğun üstünde</text></svg>`;
+})();
+const FIG_BEND_RES = `<svg viewBox="0 0 540 170" width="100%" role="img" aria-label="Direnç bacaklarının nasıl bükülüp breadboard'a takılacağını gösteren üç adım: düz direnç, dibinden 90 derece bükülmüş direnç, oluğun iki yanındaki deliklere takılmış direnç" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arrRes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+<g transform="translate(0,-70)">
+<g stroke="#9aa0a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M15 105H61"/><path d="M119 105H165"/>
+<path d="M241 105H236V165"/><path d="M299 105H304V165"/>
+</g>
+<g fill="#e6cf9f" stroke="#b89c66" stroke-width="1.5">
+<rect x="60" y="90" width="60" height="30" rx="10"/>
+<rect x="240" y="90" width="60" height="30" rx="10"/>
+<rect x="433" y="92" width="34" height="26" rx="9"/>
+</g>
+<g stroke="none">
+<rect x="68" y="90" width="5" height="30" fill="#f08a24"/><rect x="78" y="90" width="5" height="30" fill="#f08a24"/><rect x="90" y="90" width="5" height="30" fill="#7a4a24"/><rect x="106" y="90" width="5" height="30" fill="#c9a64a"/>
+<rect x="248" y="90" width="5" height="30" fill="#f08a24"/><rect x="258" y="90" width="5" height="30" fill="#f08a24"/><rect x="270" y="90" width="5" height="30" fill="#7a4a24"/><rect x="286" y="90" width="5" height="30" fill="#c9a64a"/>
+<rect x="437" y="92" width="4" height="26" fill="#f08a24"/><rect x="444" y="92" width="4" height="26" fill="#f08a24"/><rect x="451" y="92" width="4" height="26" fill="#7a4a24"/><rect x="460" y="92" width="4" height="26" fill="#c9a64a"/>
+</g>
+<path d="M208 92Q227 92 227 114" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrRes)"/>
+<path d="M332 92Q313 92 313 114" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrRes)"/>
+<rect x="366" y="128" width="168" height="40" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<rect x="443" y="128" width="14" height="40" fill="var(--line)"/>
+<g fill="var(--muted)">
+<rect x="384" y="145" width="6" height="6"/><rect x="398" y="145" width="6" height="6"/><rect x="412" y="145" width="6" height="6"/>
+<rect x="482" y="145" width="6" height="6"/><rect x="496" y="145" width="6" height="6"/><rect x="510" y="145" width="6" height="6"/>
+</g>
+<rect x="426" y="145" width="6" height="6" fill="var(--accent)"/><rect x="468" y="145" width="6" height="6" fill="var(--accent)"/>
+<g stroke="#9aa0a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M434 105H429V128"/><path d="M466 105H471V128"/></g>
+<g stroke="#9aa0a3" stroke-width="3" stroke-dasharray="3 2" fill="none"><path d="M429 128V148"/><path d="M471 128V148"/></g>
+<path d="M429 172V190M471 172V190" stroke="var(--muted)" stroke-width="1"/>
+<path d="M431 182H469" stroke="var(--accent)" stroke-width="1.5" marker-start="url(#arrRes)" marker-end="url(#arrRes)"/>
+<g font-size="12" text-anchor="middle">
+<text x="450" y="204" font-weight="400" fill="var(--muted)">oluğun hemen iki yanı</text>
+<text x="90" y="228" font-weight="600" fill="var(--fg)">Düz gelir</text>
+<text x="270" y="228" font-weight="600" fill="var(--fg)">Dibinden 90° bük</text>
+<text x="450" y="228" font-weight="600" fill="var(--fg)">Oluğun üstünden tak</text>
+</g>
+</g>
+</svg>`;
+
+const FIG_LED_FIT = `<svg viewBox="0 0 480 290" width="100%" role="img" aria-label="RGB LED'in dört bacağı birbirine breadboard deliklerinden daha yakındır; solda bacaklar sıkışık ve deliklere uymaz, sağda bacaklar yelpaze gibi açılınca dört bitişik deliğe oturur" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arrLed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+<rect x="70" y="158" width="100" height="26" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<rect x="310" y="158" width="100" height="26" rx="3" fill="var(--breadboard)" stroke="var(--line)"/>
+<g fill="var(--line)">
+<rect x="86" y="166" width="8" height="8"/><rect x="106" y="166" width="8" height="8"/><rect x="126" y="166" width="8" height="8"/><rect x="146" y="166" width="8" height="8"/>
+<rect x="326" y="166" width="8" height="8"/><rect x="346" y="166" width="8" height="8"/><rect x="366" y="166" width="8" height="8"/><rect x="386" y="166" width="8" height="8"/>
+</g>
+<g stroke="#9aa0a3" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M105 77V132"/><path d="M115 77V148"/><path d="M125 77V132"/><path d="M135 77V132"/>
+<path d="M345 77V95L330 170"/><path d="M355 77V95L350 170"/><path d="M365 77V95L370 170"/><path d="M375 77V95L390 170"/>
+</g>
+<g stroke="none">
+<circle cx="105" cy="132" r="3.5" fill="#e03a3a"/><circle cx="115" cy="148" r="3.5" fill="#8a1c1c"/><circle cx="125" cy="132" r="3.5" fill="#2ea36b"/><circle cx="135" cy="132" r="3.5" fill="#2f6fd6"/>
+<circle cx="330" cy="170" r="3.5" fill="#e03a3a"/><circle cx="350" cy="170" r="3.5" fill="#8a1c1c"/><circle cx="370" cy="170" r="3.5" fill="#2ea36b"/><circle cx="390" cy="170" r="3.5" fill="#2f6fd6"/>
+</g>
+<g fill="#f4f6f7" stroke="#b9c2c4" stroke-width="1.5">
+<path d="M92 70V52A28 22 0 0 1 148 52V70Z"/><rect x="86" y="70" width="68" height="7" rx="1"/>
+<path d="M332 70V52A28 22 0 0 1 388 52V70Z"/><rect x="326" y="70" width="68" height="7" rx="1"/>
+</g>
+<path d="M328 128H312" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrLed)"/><path d="M392 128H408" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrLed)"/>
+<g font-size="12" text-anchor="middle">
+<text x="195" y="115" font-weight="600" fill="#d64545" text-anchor="start">✕ olmaz</text>
+<text x="120" y="212" font-weight="600" fill="var(--fg)">Bacaklar sık</text>
+<text x="360" y="212" font-weight="600" fill="var(--fg)">Yelpaze gibi aç</text>
+<text x="360" y="230" font-weight="400" fill="var(--muted)">Parmakla hafifçe aç, kırma</text>
+<text x="240" y="274" font-weight="400" fill="var(--muted)">Soldan sağa: R, ortak (en uzun), G, B</text>
+</g>
+</svg>`;
+// Bu kurulumda breadboard dik duruyor: satır numaraları (1–63) uzun kenarda, sütun harfleri a–j, oluk e|f arasında.
+// Aynı numaralı satırda a–e birbirine, f–j birbirine bağlı. Parçalar çakışmasın diye ayrı satır bölgelerinde.
+const DIRECT = "Bu parça breadboard'a takılmaz: kabloları doğrudan Arduino'ya ve + / − raylarına gider.";
+const POS = {
+  "Güç rayları": "Rayların harf-numarası yok: uzun kenar boyunca kırmızı (+) ve mavi (−) çizgili sıralar. Hangi delik olursa olur.",
+  "LCD": DIRECT, "Joystick": DIRECT, "Servo": DIRECT, "Mesafe": DIRECT, "Ses": DIRECT, "IR alıcı": DIRECT,
+  "RGB LED": [["LED R bacağı","c44"],["LED ortak (en uzun) bacak","c45"],["LED G bacağı","c46"],["LED B bacağı","c47"],
+    ["330Ω (R)","e44 ↔ f44"],["330Ω (G)","e46 ↔ f46"],["330Ω (B)","e47 ↔ f47"],
+    ["Kablo → Arduino 3","h44"],["Kablo → Arduino 5","h46"],["Kablo → Arduino 11","h47"],["Kablo → + ray","a45"]],
+  "Buzzer": [["Buzzer + (uzun) bacak","c50"],["Buzzer − (kısa) bacak","c53 (bacak aralığına göre c52 de olur)"],
+    ["Kablo → Arduino 10","a50"],["Kablo → − ray","a53"]],
+  "Işık (LDR)": [["LDR 1. bacak","c30"],["LDR 2. bacak","c33"],["10K direnç","d33 ↔ d37 (oluğu geçmez, aynı sütunda)"],
+    ["Kablo → + ray","a30"],["Kablo → Arduino A1","a33"],["Kablo → − ray","a37"]],
+  "Sıcaklık (NTC)": [["NTC 1. bacak","c20"],["NTC 2. bacak","c23"],["10K direnç","d23 ↔ d27 (oluğu geçmez, aynı sütunda)"],
+    ["Kablo → + ray","a20"],["Kablo → Arduino A0","a23"],["Kablo → − ray","a27"]],
+  "Motor": [["BC337 C bacağı","c10 (düz yüzü sola, a sütununa baksın)"],["BC337 B bacağı","c11"],["BC337 E bacağı","c12"],
+    ["1K direnç","e11 ↔ f11 (oluğun üstünden)"],["Kablo → Arduino 6","h11"],["Kablo → − ray","a12"],
+    ["Motorun 1. kablosu","a10"],["Motorun 2. kablosu","+ ray"]],
+};
+// Her adım: parça adı, parça pinleri (üstten alta) ve her pinin bağlandığı yer.
+const STEPS = [
+ { short:"Tanışma", title:"Önce parçaları tanı", comp:null, wires:[],
+   figs:[{t:"Dirençleri tanı",svg:FIG_RES,c:"Şeritleri soldan oku, altın şerit sağda. Yönü fark etmez."}],
+   todo:["Arduino'yu USB kablosundan <b>çıkar</b>. Kablo takarken kart her zaman kapalı olsun.",
+     "Kartı şekildeki gibi koy: USB girişi solda. Üstteki uzun siyah sıra <b>dijital pinler</b> (0–13), alttaki iki sıra <b>güç</b> (5V, GND) ve <b>analog</b> (A0–A5) pinleri.",
+     "Pin adları kartın üstünde, siyah soketlerin hemen yanında beyaz yazıyla basılı. Önünde <code>~</code> olanlar PWM pinleri (3, 5, 6, 9, 10, 11).",
+     "Breadboard'un uzun kenarlarındaki kırmızı (+) ve mavi (−) çizgili sıralar <b>güç rayları</b>: bir sıradaki tüm delikler birbirine bağlıdır.",
+     "Ortadaki delikler 5'erli gruplar halinde içeriden bağlıdır; ortadaki oluk iki yarıyı ayırır. <b>Breadboard'ı dik koyduysan</b> (numaralar uzun kenarda), bağlı 5 delik aynı numaralı satırda yan yana durur: a–e bir grup, f–j bir grup. Çizimler yatay breadboard'a göre; her adımdaki <b>harf-numara tablosu</b> senin dik breadboard'una göredir.",
+     "Modüllerin kenarındaki dışarı taşan ince metal çubuklara <b>iğne</b> (pin) denir; kablonun dişi (delikli) ucu bunlara geçer.",
+     "Jumper kablolar: erkek-erkek (iki ucu iğne) breadboard ve Arduino için; erkek-dişi (bir ucu delikli) modül pinleri (LCD, joystick, HC-SR04) için."],
+   warn:"Kabloyu takıp çıkarırken USB'yi çıkar. 9V pili hiçbir zaman Arduino'nun 5V rayına veya motora bağlama.",
+   test:null },
+ { short:"Güç rayları", title:"Arduino'dan breadboard'a güç ver", comp:null,
+   wires:[{from:"5V",rail:"+",c:RED},{from:"GND",rail:"-",c:BLK}],
+   todo:["Kırmızı bir erkek-erkek kabloyu Arduino'nun alt sırasındaki <code>5V</code> deliğine tak.",
+     "Diğer ucunu breadboard'un <b>kırmızı (+)</b> çizgili rayına tak.",
+     "Siyah bir kabloyu <code>5V</code>'un hemen sağındaki <code>GND</code> deliğine tak.",
+     "Diğer ucunu breadboard'un <b>mavi (−)</b> çizgili rayına tak.",
+     "Breadboard'ın hem üst hem alt kenarında birer + ve − ray çifti var. Hangisini kullandığın fark etmez; çizimlerde bazen üstteki, bazen alttaki çizili. Kolaylık için ikisini birleştirebilirsin: üst + ile alt +, üst − ile alt −.",
+     "Kırmızı ya da mavi çizgi breadboard'ın ortasında kesiliyorsa ray ikiye bölünmüştür. O zaman iki yarıyı kısa bir kabloyla birleştir (kırmızıyı kırmızıya, maviyi maviye), yoksa uzak yarıdaki parçalara güç gitmez.",
+     "Bundan sonra parçaların 5V (VCC, +) ucu kırmızı raya, GND (−) ucu mavi raya gidecek. Her parçada ikisi birden olmayabilir: örneğin RGB LED yalnız + raya bağlanır."],
+   warn:"5V ile GND'yi asla doğrudan birbirine değdirme (kısa devre). Breadboard güç modülünü şimdilik kullanma, Arduino USB'den besliyor.",
+   test:null },
+ { short:"LCD", title:"16x2 LCD ekran (I2C modülü)",
+   comp:{name:"LCD arkası (I2C)",pins:["GND","VCC","SDA","SCL"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"A4",c:SIG[1]},{to:3,from:"A5",c:SIG[0]}],
+   todo:["LCD'nin arkasındaki mavi küçük kartta 4 iğne var, adları yanında yazıyor: GND, VCC, SDA, SCL.",
+     "4 tane <b>erkek-dişi</b> kablo al. Dişi uçları LCD'nin iğnelerine tak.",
+     "<code>GND</code> → breadboard mavi (−) ray.",
+     "<code>VCC</code> → breadboard kırmızı (+) ray.",
+     "<code>SDA</code> → Arduino <code>A4</code>.",
+     "<code>SCL</code> → Arduino <code>A5</code>.",
+     "USB'yi tak: ekranın arka ışığı yanmalı."],
+   warn:"Işık yanıyor ama yazı yoksa: modülün arkasındaki mavi küçük vidayı (trimpot) yavaşça çevir, kontrast ayarıdır.",
+   test:"<code>tools/i2c_scan</code> sketch'ini yükleyip seri monitörden ekranın I2C adresini (0x27 veya 0x3F) doğrula." },
+ { short:"Joystick", title:"XY joystick modülü",
+   comp:{name:"Joystick",pins:["GND","+5V","VRx","VRy","SW"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"A3",c:SIG[0]},{to:3,from:"A2",c:SIG[1]},{to:4,from:"8",c:SIG[2]}],
+   figs:[{t:"Nasıl tutulur",svg:JOY_HOLD,c:"Topuz yukarı, 5 iğne sana bakar. Uzak taraf yukarı, senin solun sol (geri)."}],
+   todo:["Modülü masaya topuz yukarı bakacak şekilde koy. Kenarındaki 5 metal <b>iğne</b> (dışarı taşan ince çubuklar) <b>sana doğru</b> baksın (sağdaki çizim).",
+     "Bu tutuşta senden uzak taraf <b>yukarı</b>, senin solun <b>sol</b>. Joystick'i hep böyle tut; yazılım yönleri bu tutuşa göre okur.",
+     "İğnelerin adları iğnelerin hemen yanında küçük harflerle yazar (bazen kartın arkasında). Sıra modelden modele değişebilir: çizimdeki sıraya değil, <b>yazıya</b> bak.",
+     "Dişi uçlu (delikli) kabloları iğnelere geçir, erkek uçlarını Arduino'ya ve breadboard'a tak.",
+     "<code>GND</code> → mavi (−) ray, <code>+5V</code> → kırmızı (+) ray.",
+     "<code>VRy</code> → Arduino <code>A2</code> (yukarı/aşağı).",
+     "<code>SW</code> → Arduino <code>8</code>. Joystick'in topuzuna yukarıdan bastırınca \"tık\" eder; bu, buton yerine geçer.",
+     "Kısa bas = <b>seç</b>, sola it ya da 1 saniye basılı tut = <b>geri</b>, 3 saniye basılı tut = <b>acil durdurma ve ana menü</b>.",
+     "<code>VRx</code> → Arduino <code>A3</code> (sağ/sol). Sola itmek = <b>geri</b>."],
+   warn:null,
+   test:"<code>JX</code> ve <code>JY</code> ortada ~512; sağa/sola ve yukarı/aşağı itince 0'a ya da 1023'e yaklaşır. Yönleri seri monitörden doğrula (gerekirse <code>config.h</code> içindeki eşikleri güncelle). Topuza basıp bırakınca seri ekranda <code>JSW basma ... ms -> SEC / GERI / ACIL DURDURMA</code> yazar." },
+ { short:"RGB LED", title:"RGB LED (ortak anot)",
+   comp:{name:"RGB LED",pins:["R (330Ω ile)","Ortak (en uzun)","G (330Ω ile)","B (330Ω ile)"]},
+   wires:[{to:0,from:"3",c:SIG[3]},{to:1,rail:"+",c:RED},{to:2,from:"5",c:SIG[2]},{to:3,from:"11",c:SIG[1]}],
+   figs:[{t:"RGB LED'in bacakları",svg:FIG_LEGS,c:"LED'i bacakları aşağıda tut. En uzun bacak <b>ortak (+)</b>, soldan 2. bacaktır. Genelde sıra R, ortak, G, B; renkleri yakınca doğrulayacağız."},
+         {t:"LED bacaklarını aç",svg:FIG_LED_FIT,c:"LED'in bacakları breadboard deliklerinden daha sık durur. Bacakları parmağınla yelpaze gibi hafifçe aç: dıştaki iki bacak biraz daha fazla. Her bacak yan yana bir deliğe otursun. Bükerken kırma, bacakları kesme."},
+         {t:"Dirençleri tanı",svg:FIG_RES,c:"Bu adımda <b>330Ω</b> (turuncu, turuncu, kahverengi şeritli) kullanılır. Altın şerit sağda kalsın, okuma soldan yapılır. Direncin yönü fark etmez."},
+         {t:"Direnç bacaklarını bük",svg:FIG_BEND_RES,c:"Direnç düz gelir. İki bacağı da gövdenin dibinden aşağı 90° bük, ters U şekli alsın. Bacaklar oluğun <b>hemen iki yanındaki</b> deliklere, aynı sütunda girsin (yaklaşık 8 mm arayla). Yerleşim çizimindeki gibi."},
+         {t:"Breadboard'da yerleşim",svg:FIG_BOARD,c:"LED'in 4 bacağı yan yana 4 sütuna girer. Her renkli bacağın sütunundan bir 330Ω, oluğun <b>üstünden</b> karşı yarıya geçer. Ortak bacağın sütunundan kırmızı kablo + raya gider. Bu çizim yatay breadboard'a göre; dik breadboard'da yukarıdaki harf-numara tablosunu kullan."}],
+   todo:["LED'in 4 bacağı var. <b>En uzun bacak</b> ortak (+) bacaktır (çizim 1).",
+     "LED'i breadboard'ın üst yarısına, oluğa yakın tak: 4 bacak yan yana <b>4 ayrı sütunda</b> olsun.",
+     "Ortak bacağın sütunu → kırmızı (+) ray.",
+     "Üç tane <b>330Ω</b> direnç al (çizim 2). R, G ve B bacaklarının her birinin sütununa bir direnç tak; direncin öbür bacağı oluğun karşısında <b>aynı sütuna</b> girsin (çizim 3).",
+     "Dirençlerin alt yarıdaki sütunlarından Arduino'ya kablo: R → <code>3</code>, G → <code>5</code>, B → <code>11</code>."],
+   warn:"Direnç olmadan LED'i pine bağlama, LED yanar. Bu LED ters çalışır: pin LOW olunca ışık yanar, kod bunu biliyor.",
+   test:"Seri ekrana <code>r</code>, <code>g</code>, <code>b</code>, <code>w</code> yaz: kırmızı, yeşil, mavi, beyaz yanmalı. <code>o</code> söndürür." },
+ { short:"Buzzer", title:"Aktif buzzer",
+   comp:{name:"Aktif buzzer",pins:["+ (uzun bacak)","− (kısa bacak)"]},
+   wires:[{to:0,from:"10",c:SIG[4]},{to:1,rail:"-",c:BLK}],
+   todo:["Buzzer'ın üstünde <code>+</code> işareti olan bacak uzun bacaktır.",
+     "<code>+</code> bacak → Arduino <code>10</code>.",
+     "<code>−</code> bacak → mavi (−) ray."],
+   warn:"Bu aktif buzzer, tek tonda öter; melodi çalamaz.",
+   test:"Seri ekrana <code>z</code> yaz: kısa bir bip duyulur." },
+ { short:"Servo", title:"SG90 servo motor",
+   comp:{name:"SG90 servo",pins:["Kahverengi","Kırmızı","Turuncu"]},
+   wires:[{to:0,rail:"-",c:BLK},{to:1,rail:"+",c:RED},{to:2,from:"9",c:SIG[4]}],
+   todo:["Servonun kablosu üç renkli, ucunda dişi soket var. Erkek-erkek kablolarla uzat.",
+     "<b>Kahverengi</b> → mavi (−) ray.",
+     "<b>Kırmızı</b> → kırmızı (+) ray.",
+     "<b>Turuncu</b> → Arduino <code>9</code>."],
+   warn:"Servoyu ve DC motoru aynı anda tam güçte çalıştırma, USB'nin akımı yetmeyebilir.",
+   test:"Seri ekrana <code>0</code>, <code>5</code>, <code>9</code> yaz: servo 0°, 90°, 180°'ye döner." },
+ { short:"Mesafe", title:"HC-SR04 mesafe sensörü",
+   comp:{name:"HC-SR04",pins:["VCC","Trig","Echo","GND"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"12",c:SIG[0]},{to:2,from:"13",c:SIG[2]},{to:3,rail:"-",c:BLK}],
+   todo:["Sensörün 4 iğnesi altta, adları önünde yazıyor.",
+     "<code>VCC</code> → kırmızı (+) ray, <code>GND</code> → mavi (−) ray.",
+     "<code>Trig</code> → Arduino <code>12</code>.",
+     "<code>Echo</code> → Arduino <code>13</code>.",
+     "Sensörün \"gözleri\" boş bir yöne baksın."],
+   warn:null,
+   test:"<code>DIST</code> değeri santimetre cinsinden. Elini yaklaştırınca küçülmeli. <code>-1</code> menzil dışı demek." },
+ { short:"Işık (LDR)", title:"LDR ışık sensörü",
+   comp:{name:"LDR + 10K direnç",pins:["LDR üst bacak","Orta nokta (LDR+10K)","10K alt bacak"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"A1",c:SIG[1]},{to:2,rail:"-",c:BLK}],
+   figs:[{t:"Dirençleri tanı",svg:FIG_RES,c:"Şeritleri soldan oku, altın şerit sağda. Yönü fark etmez."}],
+   todo:["LDR (yüzü kıvrımlı küçük disk) ve <b>10K</b> direnç (kahverengi-siyah-turuncu) ile bir \"bölücü\" kuracağız.",
+     "LDR'nin bir bacağı → kırmızı (+) ray.",
+     "LDR'nin öbür bacağı ile 10K'nın bir ucu <b>aynı sütunda</b> buluşsun. O sütundan bir kablo → Arduino <code>A1</code>.",
+     "10K'nın öbür ucu → mavi (−) ray.",
+     "LDR'nin ve direncin yönü fark etmez."],
+   warn:null,
+   test:"<code>LIGHT</code> değeri: elinle kapatınca düşer, ışığa tutunca artar." },
+ { short:"Sıcaklık (NTC)", title:"NTC sıcaklık sensörü",
+   comp:{name:"NTC + 10K direnç",pins:["NTC üst bacak","Orta nokta (NTC+10K)","10K alt bacak"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,from:"A0",c:SIG[3]},{to:2,rail:"-",c:BLK}],
+   figs:[{t:"Dirençleri tanı",svg:FIG_RES,c:"Şeritleri soldan oku, altın şerit sağda. Yönü fark etmez."}],
+   todo:["LDR ile aynı mantık, bu sefer NTC (küçük siyah damla) ve ikinci bir <b>10K</b> direnç.",
+     "NTC'nin bir bacağı → kırmızı (+) ray.",
+     "NTC'nin öbür bacağı ile 10K'nın bir ucu aynı sütunda; o sütundan → Arduino <code>A0</code>.",
+     "10K'nın öbür ucu → mavi (−) ray."],
+   warn:null,
+   test:"<code>TEMP</code> oda sıcaklığına yakın olmalı (20–28 °C). NTC'yi parmaklarınla tutunca yükselir." },
+ { short:"Ses", title:"Ses sensörü kartı",
+   comp:{name:"Ses sensörü",pins:["VCC (+)","GND (G)","DO"]},
+   wires:[{to:0,rail:"+",c:RED},{to:1,rail:"-",c:BLK},{to:2,from:"4",c:SIG[2]}],
+   todo:["Kartın iğne adlarına bak: VCC (ya da +), GND (ya da G) ve <code>DO</code> (dijital çıkış) kullanılacak. <code>AO</code> varsa boş kalır, çünkü A3 joystick'e verildi.",
+     "<code>VCC</code> → kırmızı (+) ray, <code>GND</code> → mavi (−) ray.",
+     "<code>DO</code> → Arduino <code>4</code>."],
+   warn:null,
+   test:"<code>SOUND</code> yalnız 0 ya da 1 yazar: el çırpınca değişmeli. Değişmiyorsa karttaki mavi vidayı yavaşça çevir; kartın küçük LED'i sesle birlikte yanıp sönene kadar ayarla." },
+ { short:"Motor", title:"DC motor ve BC337 transistör",
+   comp:{name:"BC337 + DC motor",pins:["Base B (1K ile)","Emitter E","Motorun 2. ucu"]},
+   wires:[{to:0,from:"6",c:SIG[0]},{to:1,rail:"-",c:BLK},{to:2,rail:"+",c:RED}],
+   figs:[{t:"Dirençleri tanı",svg:FIG_RES,c:"Şeritleri soldan oku, altın şerit sağda. Yönü fark etmez."}],
+   todo:["BC337'nin <b>düz yüzü sana bakarken</b> bacaklar soldan sağa: C (collector), B (base), E (emitter). Üç bacağı ayrı sütunlara tak.",
+     "<b>E</b> → mavi (−) ray.",
+     "<b>B</b>: araya <b>1K</b> direnç (kahverengi-siyah-kırmızı) koy, direncin öbür ucu → Arduino <code>6</code>.",
+     "<b>C</b> → motorun bir ucu.",
+     "Motorun öbür ucu → kırmızı (+) ray."],
+   warn:"Motoru asla doğrudan Arduino pinine bağlama, her zaman transistör üzerinden. Sette diyot yok: motor çalışırken Arduino kendiliğinden resetlenirse <code>config.h</code> içindeki <code>MOTOR_MAX_PWM</code> değerini düşür.",
+   test:"Seri ekrana <code>+</code> yaz: motor her seferinde biraz hızlanır. <code>x</code> durdurur." },
+ { short:"IR alıcı", title:"IR kumanda alıcısı",
+   comp:{name:"IR alıcı",pins:["OUT (S)","GND (−)","VCC (+)"]},
+   wires:[{to:0,from:"2",c:SIG[1]},{to:1,rail:"-",c:BLK},{to:2,rail:"+",c:RED}],
+   todo:["IR alıcının pin sırası modüle göre değişir. <b>Takmadan önce</b> kartın üstündeki yazıya bak (S/OUT, −/GND, +/VCC).",
+     "<code>OUT</code> → Arduino <code>2</code>.",
+     "<code>GND</code> → mavi (−) ray, <code>VCC</code> → kırmızı (+) ray."],
+   warn:"VCC ile GND'yi ters takarsan alıcı ısınır ve bozulabilir. Emin değilsen modülün üzerindeki pin yazılarını veya datasheet'ini kontrol et.",
+   test:"Bu son aşama: <code>ir_codes</code> ile kumandanın tuş kodlarını seri monitörden okuyabilirsin." }
+];
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function compLayout(comp){
+  const n = comp.pins.length, top = 250 - (44 + n*36)/2;
+  return { top, h: 44 + n*36, py: i => top + 44 + i*36 + 6 };
+}
+function route(w, k, comp){
+  const L = compLayout(comp), py = L.py(w.to), lx = 560 + k*16;
+  if (w.rail) return [[640,py],[lx,py],[lx,RAIL[w.rail]]];
+  const p = PIN[w.from];
+  const ly = p.side === "top" ? 130 - k*14 : 416 + k*12;
+  return [[p.x,p.y],[p.x,ly],[lx,ly],[lx,py],[640,py]];
+}
+const poly = (pts, c, cls, op) => `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" class="${cls}"/>` +
+  `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="${c}" opacity="${op}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="${c}" opacity="${op}"/>`;
+
+function board(active){
+  let s = `<rect x="40" y="150" width="480" height="250" rx="14" fill="var(--pcb)" stroke="var(--pcb-edge)" stroke-width="2"/>
+  <rect x="18" y="185" width="70" height="62" rx="4" fill="#b9c2c4" stroke="#7d8789"/><text x="53" y="221" text-anchor="middle" font-size="13" fill="#2a3133">USB</text>
+  <rect x="24" y="300" width="56" height="58" rx="4" fill="#26292a"/><text x="52" y="333" text-anchor="middle" font-size="12" fill="#c9d0d2">DC</text>
+  <rect x="250" y="250" width="150" height="44" rx="3" fill="#1d2224"/><text x="325" y="276" text-anchor="middle" font-size="13" fill="#9fb3b6">ATmega328P</text>
+  <text x="120" y="290" font-size="22" font-weight="600" fill="var(--pcb-text)" font-family="Space Grotesk, sans-serif">UNO</text>`;
+  const hdr = (x0,n,y) => `<rect x="${x0-9}" y="${y-8}" width="${n*20-2}" height="16" rx="2" fill="var(--header)"/>`;
+  s += hdr(150,10,158) + hdr(350,8,158) + hdr(170,8,392) + hdr(360,6,392);
+  for (const [n,p] of Object.entries(PIN)) {
+    if (n === "NC") continue;
+    const on = active.has(n), y = p.side === "top" ? 158 : 392;
+    s += `<rect x="${p.x-4}" y="${y-4}" width="8" height="8" fill="${on ? "#ffd34d" : "#555c5e"}"/>`;
+    const lbl = (PWM.has(n) ? "~" : "") + n.trim(), ty = p.side === "top" ? 172 : 378;
+    s += `<text transform="translate(${p.x+3.5},${ty}) rotate(-90)" text-anchor="${p.side==="top"?"end":"start"}" font-size="12" font-weight="${on?600:400}" fill="${on ? "#ffd34d" : "var(--pcb-text)"}">${esc(lbl)}</text>`;
+  }
+  s += `<text x="${(150+330)/2}" y="140" text-anchor="middle" font-size="12" fill="var(--muted)">DİJİTAL PİNLER</text>
+  <text x="240" y="428" text-anchor="middle" font-size="12" fill="var(--muted)">GÜÇ</text><text x="410" y="428" text-anchor="middle" font-size="12" fill="var(--muted)">ANALOG</text>`;
+  return s;
+}
+function rails(){
+  let s = `<rect x="30" y="455" width="850" height="60" rx="6" fill="var(--breadboard)" stroke="var(--line)"/>`;
+  for (const [sign,y,c] of [["+",470,RED],["-",500,"#2f6fd6"]]) {
+    s += `<line x1="60" y1="${y}" x2="870" y2="${y}" stroke="${c}" stroke-width="2" opacity=".55"/>`;
+    for (let x=70; x<870; x+=14) s += `<rect x="${x-2}" y="${y-2}" width="4" height="4" fill="var(--muted)" opacity=".5"/>`;
+    s += `<text x="44" y="${y+5}" text-anchor="middle" font-size="16" font-weight="600" fill="${c}">${sign==="+"?"+":"−"}</text>`;
+  }
+  return s + `<text x="455" y="540" text-anchor="middle" font-size="12" fill="var(--muted)">BREADBOARD GÜÇ RAYLARI</text>`;
+}
+function draw(i){
+  const st = STEPS[i], active = new Set();
+  const railWires = STEPS[1].wires;
+  let wires = "";
+  if (i >= 1) railWires.forEach(w => { active.add(w.from); wires += poly([[PIN[w.from].x,400],[PIN[w.from].x,RAIL[w.rail]]], w.c, i===1?"wire-new":"", i===1?1:.35); });
+  let comp = "";
+  if (st.comp) {
+    const L = compLayout(st.comp);
+    comp += `<rect x="640" y="${L.top}" width="220" height="${L.h}" rx="10" fill="var(--comp)" stroke="var(--comp-edge)" stroke-width="1.5"/>
+      <text x="750" y="${L.top+26}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--fg)" font-family="Space Grotesk, sans-serif">${esc(st.comp.name)}</text>`;
+    st.comp.pins.forEach((p,j) => {
+      const used = st.wires.some(w => w.to === j);
+      comp += `<rect x="636" y="${L.py(j)-5}" width="10" height="10" fill="${used ? "#ffd34d" : "var(--comp-edge)"}"/>
+        <text x="654" y="${L.py(j)+4}" font-size="13" fill="${used ? "var(--fg)" : "var(--muted)"}">${esc(p)}</text>`;
+    });
+    st.wires.forEach((w,k) => { if (w.from) active.add(w.from); wires += poly(route(w,k,st.comp), w.c, "wire-new", 1); });
+  }
+  document.getElementById("diagram").innerHTML =
+    `<svg viewBox="0 0 900 550" role="img" aria-label="${esc(st.title)} bağlantı şeması">${rails()}${board(active)}${comp}${wires}</svg>`;
+}
+
+let cur = 0, done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem("zos-done") || "[]")); cur = Math.min(+localStorage.getItem("zos-cur") || 0, STEPS.length-1); } catch (e) {}
+const save = () => { try { localStorage.setItem("zos-done", JSON.stringify([...done])); localStorage.setItem("zos-cur", cur); } catch (e) {} };
+
+function render(){
+  const st = STEPS[cur];
+  document.getElementById("steps").innerHTML = STEPS.map((s,i) =>
+    `<button type="button" data-i="${i}" class="${done.has(i)?"done":""}" ${i===cur?'aria-current="step"':""}>${done.has(i)?"✓ ":""}${i}. ${esc(s.short)}</button>`).join("");
+  document.getElementById("eyebrow").textContent = cur === 0 ? "Başlamadan önce" : `Adım ${cur} / ${STEPS.length-1}`;
+  document.getElementById("title").textContent = st.title;
+  const P = POS[st.short];
+  document.getElementById("pos").innerHTML = !P ? "" : `<div class="pos"><b>Senin breadboard'unda (dik duran)</b>` +
+    (typeof P === "string" ? `<p>${P}</p>` : `<table>${P.map(([a,b]) => `<tr><td>${a}</td><td class="mono">${b}</td></tr>`).join("")}</table><p>Harfler breadboard'un kısa kenarında (a–j), numaralar uzun kenarında yazar. Bu tablo çizimlerden önce gelir.</p>`) + `</div>`;
+  document.getElementById("todo").innerHTML = st.todo.map(t => `<li>${t}</li>`).join("");
+  document.getElementById("side").innerHTML =
+    (st.warn ? `<div class="box warn"><b>Dikkat</b>${st.warn}</div>` : "") +
+    (st.test ? `<div class="box test"><b>Test</b>${st.test}</div>` : "");
+  document.getElementById("doneBox").checked = done.has(cur);
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === STEPS.length-1;
+  document.getElementById("count").textContent = `${done.size} / ${STEPS.length} adım tamam`;
+  document.getElementById("figs").innerHTML = (st.figs || []).map((f,i) => `<figure><figcaption><b>${i+1}. ${f.t}</b></figcaption>${f.svg}<p>${f.c || ""}</p></figure>`).join("");
+  document.querySelectorAll("#figs svg").forEach(v => v.style.maxWidth = v.viewBox.baseVal.width * 1.4 + "px");
+  document.getElementById("dnote").textContent = st.comp ? "Bu şema yalnız hangi pinin nereye gittiğini gösterir: dirençler ve breadboard sadeleştirilmiştir. Parçanın breadboard'daki gerçek yerleşimi " + (st.figs ? "aşağıdaki çizimlerde." : "aşağıdaki maddelerde anlatılıyor.") : "";
+  draw(cur); save();
+}
+const go = i => { cur = Math.max(0, Math.min(STEPS.length-1, i)); render(); };
+document.getElementById("steps").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); });
+document.getElementById("prev").onclick = () => go(cur-1);
+document.getElementById("next").onclick = () => go(cur+1);
+document.getElementById("doneBox").onchange = e => { e.target.checked ? done.add(cur) : done.delete(cur); render(); };
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight") go(cur+1); if (e.key === "ArrowLeft") go(cur-1); });
+render();
+</script>
